@@ -50,7 +50,7 @@ You need [Node.js 18+](https://nodejs.org) and the Discord desktop app.
 **1. Create a Discord application** (its name is what appears after "Playing")
 1. Go to the [Discord Developer Portal](https://discord.com/developers/applications) → **New Application** → name it, e.g. `ClaudeCode`.
 2. Copy the **Application ID** from *General Information*.
-3. Optional, for the icon: under **Rich Presence → Art Assets**, upload an image named `claude`.
+3. For the icon: under **Rich Presence → Art Assets**, upload [`assets/icon.png`](assets/icon.png) (or any image) and name it `claude`.
 
 **2. Install**
 ```bash
