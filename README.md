@@ -90,6 +90,14 @@ Edit `~/.claude-discord-presence/config.json`:
 | `buttons` | repo link | Up to 2 `{ "label", "url" }` buttons (only others can see them) |
 | `idleExitMinutes` | `30` | The daemon quits after this long with no activity |
 
+## Privacy & security
+
+- **What others can see:** your Discord status shows the **project folder name**, the model, the effort, counts and timers. It never shows prompts, code or file contents. Set `showProject: false` to hide folder names. File names stay hidden unless you turn on `showFileNames`.
+- **Nothing leaves your machine** except the status sent to the local Discord app. There are no network calls, no telemetry and no dependencies.
+- **Your Application ID is not a secret** (Discord shows it to anyone who sees your status), but it's kept in `~/.claude-discord-presence/config.json`, outside the repo.
+- **The hook can't block Claude:** it always exits with code 0, even if something breaks.
+- Session IDs are cleaned before they're used in file names, the daemon starts without a shell, and buttons only accept `http(s)` links.
+
 ## Uninstall
 ```bash
 node src/install.js --uninstall

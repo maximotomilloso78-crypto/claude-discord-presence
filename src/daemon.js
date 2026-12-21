@@ -5,7 +5,7 @@
 const fs = require('fs');
 const path = require('path');
 const { DiscordIPC } = require('./ipc');
-const { SESSIONS_DIR, PID_FILE, LOG_FILE, ensureDirs, loadConfig } = require('./config');
+const { SESSIONS_DIR, PID_FILE, LOG_FILE, STOP_FILE, ensureDirs, loadConfig } = require('./config');
 
 const POLL_MS = 1500;
 const MIN_SEND_MS = 4000; // Discord allows ~5 activity updates per 20 s
@@ -137,6 +137,10 @@ async function connect() {
 }
 
 function tick() {
+  if (fs.existsSync(STOP_FILE)) {
+    fs.rmSync(STOP_FILE, { force: true });
+    return shutdown('stop requested');
+  }
   const sessions = readSessions();
   if (sessions.length) lastActivityAt = Math.max(lastActivityAt, sessions[0].updatedAt);
 
@@ -177,6 +181,7 @@ function main() {
     }
   } catch {}
   fs.writeFileSync(PID_FILE, String(process.pid));
+  fs.rmSync(STOP_FILE, { force: true }); // a leftover stop request must not stop this new daemon
   log(`Daemon started (pid ${process.pid})`);
   process.on('SIGINT', () => shutdown('SIGINT'));
   process.on('SIGTERM', () => shutdown('SIGTERM'));

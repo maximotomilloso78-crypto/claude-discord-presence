@@ -9,6 +9,7 @@ const SESSIONS_DIR = path.join(HOME_DIR, 'sessions');
 const CONFIG_FILE = path.join(HOME_DIR, 'config.json');
 const PID_FILE = path.join(HOME_DIR, 'daemon.pid');
 const LOG_FILE = path.join(HOME_DIR, 'daemon.log');
+const STOP_FILE = path.join(HOME_DIR, 'stop'); // the daemon exits when this appears
 
 const DEFAULTS = {
   clientId: '',
@@ -43,4 +44,4 @@ function saveConfig(cfg) {
   fs.writeFileSync(CONFIG_FILE, JSON.stringify(cfg, null, 2));
 }
 
-module.exports = { HOME_DIR, SESSIONS_DIR, CONFIG_FILE, PID_FILE, LOG_FILE, DEFAULTS, ensureDirs, loadConfig, saveConfig };
+module.exports = { HOME_DIR, SESSIONS_DIR, CONFIG_FILE, PID_FILE, LOG_FILE, STOP_FILE, DEFAULTS, ensureDirs, loadConfig, saveConfig };

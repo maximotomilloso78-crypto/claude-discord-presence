@@ -6,7 +6,7 @@
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const { loadConfig, saveConfig, CONFIG_FILE, PID_FILE } = require('./config');
+const { loadConfig, saveConfig, ensureDirs, CONFIG_FILE, STOP_FILE } = require('./config');
 
 const SETTINGS = path.join(os.homedir(), '.claude', 'settings.json');
 const HOOK_SCRIPT = path.join(__dirname, 'hook.js').replace(/\\/g, '/');
@@ -87,10 +87,11 @@ function uninstall() {
   const settings = readSettings();
   removeOurs(settings);
   writeSettings(settings);
-  try {
-    process.kill(parseInt(fs.readFileSync(PID_FILE, 'utf8'), 10));
-  } catch {}
-  console.log('Hooks removed and daemon stopped.');
+  // Ask the daemon to stop itself instead of killing a saved PID, which the
+  // system may have reused for an unrelated program.
+  ensureDirs();
+  fs.writeFileSync(STOP_FILE, '');
+  console.log('Hooks removed. The daemon clears your status and stops within 2 seconds.');
 }
 
 try {
