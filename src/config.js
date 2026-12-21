@@ -1,0 +1,39 @@
+// Shared paths and settings.
+
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+
+const HOME_DIR = path.join(os.homedir(), '.claude-discord-presence');
+const SESSIONS_DIR = path.join(HOME_DIR, 'sessions');
+const CONFIG_FILE = path.join(HOME_DIR, 'config.json');
+const PID_FILE = path.join(HOME_DIR, 'daemon.pid');
+const LOG_FILE = path.join(HOME_DIR, 'daemon.log');
+
+const DEFAULTS = {
+  clientId: '',
+  largeImage: 'claude', // Rich Presence art asset key (or an https:// image URL)
+  largeText: 'Claude Code',
+  showProject: true, // "Working on <folder name>"
+  showFileNames: false, // "Editing main.js" instead of "Editing a file"
+  idleExitMinutes: 30, // daemon quits after this long with no activity
+};
+
+function ensureDirs() {
+  fs.mkdirSync(SESSIONS_DIR, { recursive: true });
+}
+
+function loadConfig() {
+  try {
+    return { ...DEFAULTS, ...JSON.parse(fs.readFileSync(CONFIG_FILE, 'utf8')) };
+  } catch {
+    return { ...DEFAULTS };
+  }
+}
+
+function saveConfig(cfg) {
+  ensureDirs();
+  fs.writeFileSync(CONFIG_FILE, JSON.stringify(cfg, null, 2));
+}
+
+module.exports = { HOME_DIR, SESSIONS_DIR, CONFIG_FILE, PID_FILE, LOG_FILE, DEFAULTS, ensureDirs, loadConfig, saveConfig };

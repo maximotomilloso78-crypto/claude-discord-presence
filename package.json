@@ -1,0 +1,19 @@
+{
+  "name": "claude-discord-presence",
+  "version": "1.0.0",
+  "description": "Show what Claude Code is doing as your Discord Rich Presence: project, model, live status and session timer.",
+  "main": "src/daemon.js",
+  "bin": {
+    "claude-discord-presence": "src/install.js"
+  },
+  "scripts": {
+    "install-hooks": "node src/install.js",
+    "uninstall-hooks": "node src/install.js --uninstall",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "keywords": ["discord", "rich-presence", "claude-code", "hooks"],
+  "license": "MIT"
+}
