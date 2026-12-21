@@ -18,6 +18,7 @@ const DEFAULTS = {
   showFileNames: false, // "Editing main.js" instead of "Editing a file"
   showBadges: true, // small status icon (art assets st_think, st_edit, ...)
   showStats: true, // rotate in "12 edits · 4 commands · 30 tools"
+  showEffort: true, // "Opus 5.5 · High effort"
   rotateSeconds: 15, // how often the top line switches
   openWindowMinutes: 120, // a chat counts as "open" if active within this time
   memberListShows: 'state', // what the member list shows: 'name' | 'state' | 'details'

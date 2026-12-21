@@ -4,16 +4,18 @@ Show what **Claude Code** is doing as your **Discord Rich Presence**: a live sta
 
 ```
 Playing ClaudeCode                         [logo + live status badge]
-3 chats · 2 working · 2 agents             <- rotates every 15 s
-Editing a file · Opus 5.5 · 2 agents
+3 projects · 2 working · 2 agents          <- rotates every 15 s
+Editing a file · Opus 5.5 · High effort · 2 agents
 16:20 elapsed                              [ Get this status ]
 ```
 
 **Features**
 - **Live status badge.** A small icon on the logo changes with what Claude is doing.
-- **Multi-chat aware.** It counts open chats, how many are working, and running sub-agents across all sessions, and shows the busiest chat.
-- **Rotating top line:** the project → chats/agents → session stats (`12 edits · 5 commands · 30 tool calls`).
-- **Hover tooltip:** the model, session length and number of prompts.
+- **Multi-project aware.** It counts open projects, how many are working, and running sub-agents across all sessions, and shows the busiest one.
+- **Effort level:** Low, Medium, High, Extra high or Max, read live from the session.
+- **Rotating top line:** the project → projects/agents → session stats (`12 edits · 5 commands · 30 tool calls`).
+- **Hover tooltip:** the model and effort, session length and number of prompts.
+- **Crash-proof hook.** It always exits cleanly, so it can never block Claude's tools.
 - **Button** linking to this repo (visible to others), and the status in the member list.
 - **No dependencies.** It speaks Discord's local IPC protocol directly with Node's standard library.
 
@@ -81,8 +83,9 @@ Edit `~/.claude-discord-presence/config.json`:
 | `largeText` | `"Claude Code"` | Tooltip fallback when the model is unknown |
 | `showBadges` | `true` | Small status badge on the logo |
 | `showStats` | `true` | Rotate session stats into the top line |
+| `showEffort` | `true` | Show the effort level, like `High effort` |
 | `rotateSeconds` | `15` | How often the top line switches |
-| `openWindowMinutes` | `120` | A chat counts as open if it was active within this time |
+| `openWindowMinutes` | `120` | A project counts as open if it was active within this time |
 | `memberListShows` | `"state"` | What the member list shows: `"name"`, `"state"` or `"details"` |
 | `buttons` | repo link | Up to 2 `{ "label", "url" }` buttons (only others can see them) |
 | `idleExitMinutes` | `30` | The daemon quits after this long with no activity |

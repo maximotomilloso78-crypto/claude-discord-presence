@@ -55,11 +55,15 @@ function isWorking(s, now) {
   return !['idle', 'wait'].includes(s.kind) && now - s.updatedAt < WORKING_MS;
 }
 
+// Distinct project folders, so two chats in one folder count once.
+const projectCount = (list) => new Set(list.map((x) => (x.cwd || x.project || '').toLowerCase())).size;
+
 // Lines that take turns on the top row.
 function rotatingLines(s, open, working, agents) {
   const lines = [cfg.showProject ? `Working on ${s.project}` : 'Coding with Claude'];
-  if (open.length > 1 || agents > 0) {
-    const parts = [plural(open.length, 'chat'), `${working.length} working`];
+  const projects = projectCount(open);
+  if (projects > 1 || agents > 0) {
+    const parts = [plural(projects, 'project'), `${projectCount(working)} working`];
     if (agents > 0) parts.push(plural(agents, 'agent'));
     lines.push(parts.join(' · '));
   }
@@ -68,7 +72,7 @@ function rotatingLines(s, open, working, agents) {
     const parts = [];
     if (st.edit) parts.push(plural(st.edit, 'edit'));
     if (st.run) parts.push(plural(st.run, 'command'));
-    if (st.search + st.read) parts.push(`${st.search + st.read} lookups`);
+    if (st.search + st.read) parts.push(plural(st.search + st.read, 'lookup'));
     parts.push(plural(st.tools, 'tool call'));
     lines.push(parts.slice(0, 3).join(' · '));
   }
@@ -88,10 +92,11 @@ function buildActivity(sessions, now = Date.now()) {
 
   const stateParts = [s.status];
   if (s.model) stateParts.push(s.model);
+  if (cfg.showEffort && s.effortLabel) stateParts.push(s.effortLabel);
   if (agents > 0) stateParts.push(plural(agents, 'agent'));
-  else if (open.length > 1) stateParts.push(plural(open.length, 'chat'));
 
-  const tooltip = [s.model || cfg.largeText, `${duration(now - s.startedAt)} session`];
+  const modelName = [s.model, s.effortLabel && `(${s.effortLabel})`].filter(Boolean).join(' ');
+  const tooltip = [modelName || cfg.largeText, `${duration(now - s.startedAt)} session`];
   if (s.stats && s.stats.prompts) tooltip.push(plural(s.stats.prompts, 'prompt'));
 
   const activity = {

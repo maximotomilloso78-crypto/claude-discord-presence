@@ -1,4 +1,4 @@
-// Turns Claude Code hook events into short, human-readable status text.
+﻿// Turns Claude Code hook events into short, human-readable status text.
 
 const fs = require('fs');
 const path = require('path');
@@ -25,8 +25,18 @@ function prettyModel(id) {
   return version ? `${name} ${version}` : name;
 }
 
-// The model isn't in every hook payload, so read it from the end of the transcript.
-function modelFromTranscript(transcriptPath) {
+const EFFORTS = { low: 'Low', medium: 'Medium', high: 'High', xhigh: 'Extra high', max: 'Max' };
+
+// "xhigh" -> "Extra high effort"
+function prettyEffort(level) {
+  const name = EFFORTS[String(level || '').toLowerCase()];
+  return name ? `${name} effort` : null;
+}
+
+// Hook payloads don't always carry the model or effort, but every reply in the
+// transcript does ("model": "...", "effort": "high"). Read the newest of each.
+function readTranscript(transcriptPath) {
+  const out = { modelId: null, effort: null };
   try {
     const stat = fs.statSync(transcriptPath);
     const size = Math.min(stat.size, 256 * 1024);
@@ -34,12 +44,15 @@ function modelFromTranscript(transcriptPath) {
     const buf = Buffer.alloc(size);
     fs.readSync(fd, buf, 0, size, stat.size - size);
     fs.closeSync(fd);
-    const matches = [...buf.toString('utf8').matchAll(/"model"\s*:\s*"([^"]+)"/g)];
-    const ids = matches.map((m) => m[1]).filter((m) => m.includes('claude') || FAMILIES.some((f) => m.includes(f)));
-    return ids.length ? ids[ids.length - 1] : null;
-  } catch {
-    return null;
-  }
+    const text = buf.toString('utf8');
+    const ids = [...text.matchAll(/"model"\s*:\s*"([^"]+)"/g)]
+      .map((m) => m[1])
+      .filter((m) => m.includes('claude') || FAMILIES.some((f) => m.includes(f)));
+    const efforts = [...text.matchAll(/"effort"\s*:\s*"([a-z]+)"/g)].map((m) => m[1]).filter((e) => e in EFFORTS);
+    if (ids.length) out.modelId = ids[ids.length - 1];
+    if (efforts.length) out.effort = efforts[efforts.length - 1];
+  } catch {}
+  return out;
 }
 
 function fileLabel(input, cfg) {
@@ -95,4 +108,4 @@ function statusFor(event, payload, cfg) {
   }
 }
 
-module.exports = { KINDS, prettyModel, modelFromTranscript, statusFor, toolCategory };
+module.exports = { KINDS, prettyModel, prettyEffort, readTranscript, statusFor, toolCategory };
