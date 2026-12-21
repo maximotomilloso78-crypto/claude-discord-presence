@@ -91,6 +91,7 @@ function toolStatus(tool, input, cfg) {
 function statusFor(event, payload, cfg) {
   switch (event) {
     case 'SessionStart':
+    case 'SessionEnd':
     case 'Stop':
       return { text: 'Idle', kind: 'idle' };
     case 'UserPromptSubmit':

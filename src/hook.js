@@ -72,11 +72,9 @@ async function main() {
   const id = String(payload.session_id || 'default').replace(/[^a-zA-Z0-9_-]/g, '');
   const file = path.join(SESSIONS_DIR, `${id}.json`);
 
-  if (event === 'SessionEnd') {
-    fs.rmSync(file, { force: true });
-    return;
-  }
-
+  // SessionEnd doesn't delete the file: the desktop app can end and resume a
+  // session between turns, which made the status vanish. It becomes "Idle" and
+  // the daemon drops it once it's older than openWindowMinutes.
   let session = {};
   try {
     session = JSON.parse(fs.readFileSync(file, 'utf8'));

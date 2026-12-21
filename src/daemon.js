@@ -10,7 +10,7 @@ const { SESSIONS_DIR, PID_FILE, LOG_FILE, ensureDirs, loadConfig } = require('./
 const POLL_MS = 1500;
 const MIN_SEND_MS = 4000; // Discord allows ~5 activity updates per 20 s
 const RECONNECT_MS = 15000;
-const STALE_MS = 6 * 60 * 60 * 1000; // forget sessions that crashed without SessionEnd
+const STALE_MS = 6 * 60 * 60 * 1000; // delete session files untouched this long
 
 const cfg = loadConfig();
 let rpc = null;
@@ -35,7 +35,7 @@ function readSessions() {
     const full = path.join(SESSIONS_DIR, f);
     try {
       const s = JSON.parse(fs.readFileSync(full, 'utf8'));
-      if (Date.now() - s.updatedAt > STALE_MS) fs.rmSync(full, { force: true });
+      if (Date.now() - s.updatedAt > Math.max(STALE_MS, cfg.openWindowMinutes * 60000)) fs.rmSync(full, { force: true });
       else out.push(s);
     } catch {}
   }
