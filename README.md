@@ -1,29 +1,34 @@
 ﻿# claude-discord-presence
 
-Show what **Claude Code** is doing as your **Discord Rich Presence**: the project you're in, the model, a live status and a session timer.
+Show what **Claude Code** is doing as your **Discord Rich Presence**: a live status badge, how many chats and agents are running, session stats, the model and a timer.
 
 ```
-Playing ClaudeCode
-Working on my-game
-Currently Editing a file · Using Opus 5.5
-16:20 elapsed
+Playing ClaudeCode                         [logo + live status badge]
+3 chats · 2 working · 2 agents             <- rotates every 15 s
+Editing a file · Opus 5.5 · 2 agents
+16:20 elapsed                              [ Get this status ]
 ```
 
-The status updates live as Claude works:
+**Features**
+- **Live status badge.** A small icon on the logo changes with what Claude is doing.
+- **Multi-chat aware.** It counts open chats, how many are working, and running sub-agents across all sessions, and shows the busiest chat.
+- **Rotating top line:** the project → chats/agents → session stats (`12 edits · 5 commands · 30 tool calls`).
+- **Hover tooltip:** the model, session length and number of prompts.
+- **Button** linking to this repo (visible to others), and the status in the member list.
+- **No dependencies.** It speaks Discord's local IPC protocol directly with Node's standard library.
 
-| Claude Code is… | Discord shows |
-|---|---|
-| reading your prompt / between steps | `Currently Thinking` |
-| editing or writing files | `Currently Editing a file` |
-| reading files | `Currently Reading a file` |
-| running a shell command | `Currently Running a command` |
-| searching the code | `Currently Searching the code` |
-| searching or reading the web | `Currently Browsing the web` |
-| running sub-agents | `Currently Running sub-agents` |
-| waiting for your answer | `Currently Waiting for you` |
-| finished its turn | `Idle` |
-
-With several sessions open, it shows the most recently active one and a party count, like `(1 of 3)`.
+| Claude Code is… | Status | Badge |
+|---|---|---|
+| reading your prompt / between steps | `Thinking` | <img src="assets/badges/st_think.png" width="20"> |
+| editing or writing files | `Editing a file` | <img src="assets/badges/st_edit.png" width="20"> |
+| reading files | `Reading a file` | <img src="assets/badges/st_read.png" width="20"> |
+| running a shell command | `Running a command` | <img src="assets/badges/st_run.png" width="20"> |
+| searching the code | `Searching the code` | <img src="assets/badges/st_search.png" width="20"> |
+| searching or browsing the web | `Browsing the web` | <img src="assets/badges/st_web.png" width="20"> |
+| launching sub-agents | `Launching an agent` | <img src="assets/badges/st_agent.png" width="20"> |
+| using another tool (MCP) | `Using a tool` | <img src="assets/badges/st_tool.png" width="20"> |
+| waiting for your answer | `Waiting for you` | <img src="assets/badges/st_wait.png" width="20"> |
+| finished its turn | `Idle` | <img src="assets/badges/st_idle.png" width="20"> |
 
 **No dependencies.** It speaks Discord's local IPC protocol directly and uses only Node's standard library.
 
@@ -50,7 +55,7 @@ You need [Node.js 18+](https://nodejs.org) and the Discord desktop app.
 **1. Create a Discord application** (its name is what appears after "Playing")
 1. Go to the [Discord Developer Portal](https://discord.com/developers/applications) → **New Application** → name it, e.g. `ClaudeCode`.
 2. Copy the **Application ID** from *General Information*.
-3. For the icon: under **Rich Presence → Art Assets**, upload [`assets/icon.png`](assets/icon.png) (or any image) and name it `claude`.
+3. Under **Rich Presence → Art Assets**, upload [`assets/icon.png`](assets/icon.png) named `claude`, and the 10 files in [`assets/badges/`](assets/badges) (their file names `st_think`, `st_edit`, … become the asset names). Redraw them with `python assets/make_badges.py`.
 
 **2. Install**
 ```bash
@@ -73,7 +78,13 @@ Edit `~/.claude-discord-presence/config.json`:
 | `showProject` | `true` | Show the folder name; `false` shows "Coding with Claude" |
 | `showFileNames` | `false` | Show "Editing main.js" instead of "Editing a file" |
 | `largeImage` | `"claude"` | Art asset key, or an `https://` image URL |
-| `largeText` | `"Claude Code"` | Tooltip on the image |
+| `largeText` | `"Claude Code"` | Tooltip fallback when the model is unknown |
+| `showBadges` | `true` | Small status badge on the logo |
+| `showStats` | `true` | Rotate session stats into the top line |
+| `rotateSeconds` | `15` | How often the top line switches |
+| `openWindowMinutes` | `120` | A chat counts as open if it was active within this time |
+| `memberListShows` | `"state"` | What the member list shows: `"name"`, `"state"` or `"details"` |
+| `buttons` | repo link | Up to 2 `{ "label", "url" }` buttons (only others can see them) |
 | `idleExitMinutes` | `30` | The daemon quits after this long with no activity |
 
 ## Uninstall

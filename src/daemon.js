@@ -42,20 +42,73 @@ function readSessions() {
   return out.sort((a, b) => b.updatedAt - a.updatedAt);
 }
 
-function buildActivity(sessions) {
-  if (!sessions.length) return null;
-  const s = sessions[0];
-  const status = s.status === 'Idle' ? 'Idle' : `Currently ${s.status}`;
-  const state = s.model ? `${status} · Using ${s.model}` : status;
-  const details = cfg.showProject ? `Working on ${s.project}` : 'Coding with Claude';
+const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+const DISPLAY_TYPES = { name: 0, state: 1, details: 2 };
+const WORKING_MS = 10 * 60 * 1000; // a busy status older than this counts as stalled
+
+function duration(ms) {
+  const m = Math.floor(ms / 60000);
+  return m < 60 ? `${m}m` : `${Math.floor(m / 60)}h ${m % 60}m`;
+}
+
+function isWorking(s, now) {
+  return !['idle', 'wait'].includes(s.kind) && now - s.updatedAt < WORKING_MS;
+}
+
+// Lines that take turns on the top row.
+function rotatingLines(s, open, working, agents) {
+  const lines = [cfg.showProject ? `Working on ${s.project}` : 'Coding with Claude'];
+  if (open.length > 1 || agents > 0) {
+    const parts = [plural(open.length, 'chat'), `${working.length} working`];
+    if (agents > 0) parts.push(plural(agents, 'agent'));
+    lines.push(parts.join(' · '));
+  }
+  const st = s.stats || {};
+  if (cfg.showStats && st.tools > 0) {
+    const parts = [];
+    if (st.edit) parts.push(plural(st.edit, 'edit'));
+    if (st.run) parts.push(plural(st.run, 'command'));
+    if (st.search + st.read) parts.push(`${st.search + st.read} lookups`);
+    parts.push(plural(st.tools, 'tool call'));
+    lines.push(parts.slice(0, 3).join(' · '));
+  }
+  return lines;
+}
+
+function buildActivity(sessions, now = Date.now()) {
+  const open = sessions.filter((s) => now - s.updatedAt < cfg.openWindowMinutes * 60 * 1000);
+  if (!open.length) return null;
+  const working = open.filter((s) => isWorking(s, now));
+  // Show the newest busy chat; if none is busy, the newest chat.
+  const s = working[0] || open[0];
+  const agents = open.reduce((n, x) => n + (x.agents || 0), 0);
+
+  const lines = rotatingLines(s, open, working, agents);
+  const details = lines[Math.floor(now / (cfg.rotateSeconds * 1000)) % lines.length];
+
+  const stateParts = [s.status];
+  if (s.model) stateParts.push(s.model);
+  if (agents > 0) stateParts.push(plural(agents, 'agent'));
+  else if (open.length > 1) stateParts.push(plural(open.length, 'chat'));
+
+  const tooltip = [s.model || cfg.largeText, `${duration(now - s.startedAt)} session`];
+  if (s.stats && s.stats.prompts) tooltip.push(plural(s.stats.prompts, 'prompt'));
+
   const activity = {
+    type: 0,
     details: details.slice(0, 128),
-    state: state.slice(0, 128),
+    state: stateParts.join(' · ').slice(0, 128),
     timestamps: { start: s.startedAt },
-    assets: { large_image: cfg.largeImage, large_text: cfg.largeText },
+    assets: { large_image: cfg.largeImage, large_text: tooltip.join(' · ').slice(0, 128) },
     instance: false,
   };
-  if (sessions.length > 1) activity.party = { size: [1, sessions.length] };
+  if (cfg.showBadges && s.kind) {
+    activity.assets.small_image = `st_${s.kind}`;
+    activity.assets.small_text = s.status.slice(0, 128);
+  }
+  if (cfg.memberListShows in DISPLAY_TYPES) activity.status_display_type = DISPLAY_TYPES[cfg.memberListShows];
+  const buttons = (cfg.buttons || []).filter((b) => b && b.label && /^https?:\/\//.test(b.url)).slice(0, 2);
+  if (buttons.length) activity.buttons = buttons.map((b) => ({ label: b.label.slice(0, 32), url: b.url }));
   return activity;
 }
 

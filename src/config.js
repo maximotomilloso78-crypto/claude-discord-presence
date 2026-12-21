@@ -16,6 +16,12 @@ const DEFAULTS = {
   largeText: 'Claude Code',
   showProject: true, // "Working on <folder name>"
   showFileNames: false, // "Editing main.js" instead of "Editing a file"
+  showBadges: true, // small status icon (art assets st_think, st_edit, ...)
+  showStats: true, // rotate in "12 edits · 4 commands · 30 tools"
+  rotateSeconds: 15, // how often the top line switches
+  openWindowMinutes: 120, // a chat counts as "open" if active within this time
+  memberListShows: 'state', // what the member list shows: 'name' | 'state' | 'details'
+  buttons: [{ label: 'Get this status', url: 'https://github.com/maximotomilloso78-crypto/claude-discord-presence' }],
   idleExitMinutes: 30, // daemon quits after this long with no activity
 };
 

@@ -5,6 +5,9 @@ const path = require('path');
 
 const FAMILIES = ['opus', 'sonnet', 'haiku', 'fable'];
 
+// Each status has a "kind", which picks the small badge icon (art asset `st_<kind>`).
+const KINDS = ['think', 'edit', 'read', 'run', 'search', 'web', 'agent', 'tool', 'idle', 'wait'];
+
 // "claude-opus-5-5" -> "Opus 5.5", "claude-3-5-sonnet-20241022" -> "Sonnet 3.5"
 function prettyModel(id) {
   if (!id || typeof id !== 'string') return null;
@@ -45,38 +48,51 @@ function fileLabel(input, cfg) {
   return 'a file';
 }
 
-function toolStatus(tool, input, cfg) {
+// Which counter a tool call adds to.
+function toolCategory(tool) {
   const t = (tool || '').toLowerCase();
-  if (['edit', 'write', 'multiedit', 'notebookedit'].includes(t)) return `Editing ${fileLabel(input, cfg)}`;
-  if (t === 'read') return `Reading ${fileLabel(input, cfg)}`;
-  if (['bash', 'powershell'].includes(t)) return 'Running a command';
-  if (['grep', 'glob'].includes(t)) return 'Searching the code';
-  if (['websearch', 'webfetch'].includes(t)) return 'Browsing the web';
-  if (['task', 'agent'].includes(t)) return 'Running sub-agents';
-  if (t.startsWith('mcp__')) return 'Using a tool';
-  return 'Working';
+  if (['edit', 'write', 'multiedit', 'notebookedit'].includes(t)) return 'edit';
+  if (t === 'read') return 'read';
+  if (['bash', 'powershell'].includes(t)) return 'run';
+  if (['grep', 'glob'].includes(t)) return 'search';
+  if (['websearch', 'webfetch'].includes(t) || t.includes('browser')) return 'web';
+  if (['task', 'agent'].includes(t)) return 'agent';
+  return 'tool';
 }
 
-// Returns the status line for an event, or null to keep the previous one.
+function toolStatus(tool, input, cfg) {
+  const kind = toolCategory(tool);
+  const text = {
+    edit: `Editing ${fileLabel(input, cfg)}`,
+    read: `Reading ${fileLabel(input, cfg)}`,
+    run: 'Running a command',
+    search: 'Searching the code',
+    web: 'Browsing the web',
+    agent: 'Launching an agent',
+    tool: 'Using a tool',
+  }[kind];
+  return { text, kind };
+}
+
+// Returns { text, kind } for an event, or null to keep the previous status.
 function statusFor(event, payload, cfg) {
   switch (event) {
     case 'SessionStart':
-      return 'Idle';
+    case 'Stop':
+      return { text: 'Idle', kind: 'idle' };
     case 'UserPromptSubmit':
     case 'PostToolUse':
     case 'SubagentStop':
-      return 'Thinking';
+      return { text: 'Thinking', kind: 'think' };
     case 'PreToolUse':
       return toolStatus(payload.tool_name, payload.tool_input, cfg);
     case 'Notification':
-      return 'Waiting for you';
-    case 'Stop':
-      return 'Idle';
+      return { text: 'Waiting for you', kind: 'wait' };
     case 'PreCompact':
-      return 'Compacting memory';
+      return { text: 'Compacting memory', kind: 'think' };
     default:
       return null;
   }
 }
 
-module.exports = { prettyModel, modelFromTranscript, statusFor };
+module.exports = { KINDS, prettyModel, modelFromTranscript, statusFor, toolCategory };

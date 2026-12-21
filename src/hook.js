@@ -1,13 +1,13 @@
 #!/usr/bin/env node
 // Called by Claude Code hooks. Reads the event JSON from stdin, saves the
-// session's status to a small file, and makes sure the daemon is running.
+// session's status and stats to a small file, and makes sure the daemon runs.
 // It must be fast, print nothing, and never fail: Claude Code waits on it.
 
 const fs = require('fs');
 const path = require('path');
 const { spawn } = require('child_process');
 const { SESSIONS_DIR, PID_FILE, ensureDirs, loadConfig } = require('./config');
-const { prettyModel, modelFromTranscript, statusFor } = require('./status');
+const { prettyModel, modelFromTranscript, statusFor, toolCategory } = require('./status');
 
 function readStdin() {
   return new Promise((resolve) => {
@@ -45,6 +45,26 @@ function safeId(id) {
   return String(id || 'default').replace(/[^a-zA-Z0-9_-]/g, '');
 }
 
+const EMPTY_STATS = { prompts: 0, tools: 0, edit: 0, read: 0, run: 0, search: 0, web: 0, agent: 0, tool: 0 };
+
+// Updates counters and the running-agent count for one event.
+function count(session, event, payload) {
+  const stats = { ...EMPTY_STATS, ...(session.stats || {}) };
+  let agents = session.agents || 0;
+
+  if (event === 'SessionStart') agents = 0;
+  if (event === 'UserPromptSubmit') stats.prompts++;
+  if (event === 'PreToolUse') {
+    const cat = toolCategory(payload.tool_name);
+    stats.tools++;
+    stats[cat]++;
+    if (cat === 'agent') agents++;
+  }
+  if (event === 'SubagentStop') agents = Math.max(0, agents - 1);
+
+  return { stats, agents };
+}
+
 async function main() {
   const payload = JSON.parse((await readStdin()) || '{}');
   const event = payload.hook_event_name || process.argv[2];
@@ -69,19 +89,22 @@ async function main() {
     (payload.model && (payload.model.id || payload.model)) ||
     modelFromTranscript(payload.transcript_path) ||
     session.modelId;
+  const status = statusFor(event, payload, cfg) || { text: session.status || 'Idle', kind: session.kind || 'idle' };
 
   session = {
     ...session,
+    ...count(session, event, payload),
     cwd,
     project: path.basename(cwd),
     modelId: modelId || null,
     model: prettyModel(modelId) || session.model || null,
-    status: statusFor(event, payload, cfg) || session.status || 'Idle',
+    status: status.text,
+    kind: status.kind,
     startedAt: session.startedAt || now,
     updatedAt: now,
   };
 
-  const tmp = `${file}.tmp`;
+  const tmp = `${file}.${process.pid}.tmp`;
   fs.writeFileSync(tmp, JSON.stringify(session));
   fs.renameSync(tmp, file);
 

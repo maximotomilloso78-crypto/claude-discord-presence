@@ -1,6 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert');
 const { prettyModel, statusFor } = require('../src/status');
+const { buildActivity } = require('../src/daemon');
 
 const cfg = { showFileNames: false };
 
@@ -13,14 +14,40 @@ test('prettyModel handles new and old model IDs', () => {
   assert.strictEqual(prettyModel(undefined), null);
 });
 
-test('statusFor maps hook events to readable text', () => {
-  assert.strictEqual(statusFor('UserPromptSubmit', {}, cfg), 'Thinking');
-  assert.strictEqual(statusFor('Stop', {}, cfg), 'Idle');
-  assert.strictEqual(statusFor('PreToolUse', { tool_name: 'Edit', tool_input: { file_path: '/a/b.js' } }, cfg), 'Editing a file');
+test('statusFor maps hook events to text and badge kind', () => {
+  assert.deepStrictEqual(statusFor('UserPromptSubmit', {}, cfg), { text: 'Thinking', kind: 'think' });
+  assert.deepStrictEqual(statusFor('Stop', {}, cfg), { text: 'Idle', kind: 'idle' });
+  assert.deepStrictEqual(statusFor('PreToolUse', { tool_name: 'Edit', tool_input: { file_path: '/a/b.js' } }, cfg), {
+    text: 'Editing a file',
+    kind: 'edit',
+  });
   assert.strictEqual(
-    statusFor('PreToolUse', { tool_name: 'Edit', tool_input: { file_path: '/a/b.js' } }, { showFileNames: true }),
+    statusFor('PreToolUse', { tool_name: 'Edit', tool_input: { file_path: '/a/b.js' } }, { showFileNames: true }).text,
     'Editing b.js'
   );
-  assert.strictEqual(statusFor('PreToolUse', { tool_name: 'Bash' }, cfg), 'Running a command');
+  assert.strictEqual(statusFor('PreToolUse', { tool_name: 'PowerShell' }, cfg).kind, 'run');
+  assert.strictEqual(statusFor('PreToolUse', { tool_name: 'Agent' }, cfg).kind, 'agent');
   assert.strictEqual(statusFor('SomethingElse', {}, cfg), null);
+});
+
+test('buildActivity counts chats, working chats and agents', () => {
+  const now = 1_000_000_000_000;
+  const sessions = [
+    { project: 'game', model: 'Opus 5.5', status: 'Editing a file', kind: 'edit', agents: 2, startedAt: now - 3_600_000, updatedAt: now - 1000,
+      stats: { prompts: 4, tools: 30, edit: 12, run: 5, read: 3, search: 2 } },
+    { project: 'site', model: 'Sonnet 4.5', status: 'Idle', kind: 'idle', agents: 0, startedAt: now - 60_000, updatedAt: now - 5000 },
+    { project: 'old', status: 'Idle', kind: 'idle', startedAt: now - 9e7, updatedAt: now - 9e7 },
+  ];
+  const a = buildActivity(sessions, now);
+  assert.strictEqual(a.state, 'Editing a file · Opus 5.5 · 2 agents');
+  assert.strictEqual(a.assets.small_image, 'st_edit');
+  assert.match(a.assets.large_text, /Opus 5\.5 · 1h 0m session · 4 prompts/);
+  // the top line rotates through project, chats and stats
+  const lines = new Set([0, 1, 2].map((i) => buildActivity(sessions, now + i * 15000).details));
+  assert.deepStrictEqual([...lines].sort(), [
+    '12 edits · 5 commands · 5 lookups',
+    '2 chats · 1 working · 2 agents',
+    'Working on game',
+  ]);
+  assert.strictEqual(buildActivity([], now), null);
 });
