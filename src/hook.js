@@ -85,7 +85,10 @@ async function main() {
   const fromTranscript = readTranscript(payload.transcript_path);
   const modelId =
     (payload.model && (payload.model.id || payload.model)) || fromTranscript.modelId || session.modelId;
-  const effort = payload.effort || fromTranscript.effort || session.effort || null;
+  // Hooks send effort as { "level": "high" }; the transcript stores the plain word.
+  const payloadEffort = payload.effort && (typeof payload.effort === 'string' ? payload.effort : payload.effort.level);
+  const oldEffort = session.effort && (typeof session.effort === 'string' ? session.effort : session.effort.level);
+  const effort = payloadEffort || fromTranscript.effort || oldEffort || null;
   const status = statusFor(event, payload, cfg) || { text: session.status || 'Idle', kind: session.kind || 'idle' };
 
   session = {
